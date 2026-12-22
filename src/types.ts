@@ -35,3 +35,13 @@ export interface AuthConfig {
   bodyEncoding?: 'hex' | 'base64' | 'utf8';
   timestamp?: string;
 }
+
+/**
+ * Options for `verifyAuthToken`.
+ *
+ * @param maxAgeMinutes - Refuse a token whose timestamp is further than this
+ *   many minutes from now, in either direction. Without it a token never expires.
+ */
+export interface VerifyOptions {
+  maxAgeMinutes?: number;
+}

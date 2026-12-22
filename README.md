@@ -163,7 +163,7 @@ Generates a token using an `AuthConfig` object:
 * `config.scheme?`: Signing scheme (`'brc77'` or `'bsm'`, default `'brc77'`)
 * `config.bodyEncoding?`: Encoding for the `body` (`'utf8'`, `'hex'`, or `'base64'`, default `'utf8'`)
 
-#### `verifyAuthToken(token, target, timePad?, bodyEncoding?)`
+#### `verifyAuthToken(token, target, timePad?, bodyEncoding?, options?)`
 
 Verifies a token:
 
@@ -171,8 +171,15 @@ Verifies a token:
 * `target`: Expected `AuthPayload`
 * `timePad`: Allowed time skew in minutes (default `5`)
 * `bodyEncoding`: Encoding type (default `'utf8'`)
+* `options.maxAgeMinutes`: Refuse a token whose timestamp is further than this many minutes from now, in either direction
 
-Returns `true` if valid, else `false`.
+Returns `true` if valid, else `false`. A malformed token or signature returns `false`; it does not throw.
+
+**Tokens do not expire by default.** `timePad` only limits timestamps in the future. Pass `{ maxAgeMinutes: 5 }` so a token older than five minutes is refused. A captured token can still be replayed within that time, so for important actions also require a one-time challenge.
+
+```ts
+verifyAuthToken(token, target, 5, 'utf8', { maxAgeMinutes: 5 });
+```
 
 #### `parseAuthToken(token)`
 

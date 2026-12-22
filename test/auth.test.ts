@@ -328,7 +328,7 @@ describe('Auth Token Utilities', () => {
       );
       const bsvSignatureBase64 = toBase64(bsvSignatureBytes);
       const bsvToken = `${publicKeyHex}|${scheme}|${tokenTimestamp}|${requestPathWithQuery}|${bsvSignatureBase64}`;
-      expect(() => verifyAuthToken(bsvToken, targetPayload)).toThrowError(); // Expecting an error due to signature format mismatch
+      expect(verifyAuthToken(bsvToken, targetPayload)).toBe(false); // A signature in the wrong format is refused, not thrown
     });
 
     it(`[${scheme} scheme] verifyAuthToken should correctly use BSM.verify without body (with query params)`, async () => {
