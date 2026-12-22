@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A malformed token or signature (either scheme) returns `false` instead of throwing.
 - `typescript` is an optional peer dependency.
 - `@bsv/sdk` peer range is `^2.0.6 || ^3.0.0 || ^4.0.0`. Tests run against 2.0.6, 2.8.11, 3.2.1 and 4.3.0.
-- A BRC-77 signature made for one designated verifier no longer verifies as a request token.
+- A BRC-77 signature made for one chosen verifier never verified as a request token; it now returns `false` instead of throwing.
 - Development dependencies updated (`@bsv/sdk` 4.3.0, `bun-plugin-dts` 0.4.0).
 
 ## [0.0.8] - 2026-03-09
