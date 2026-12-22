@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.0.9] - 2026-12-22
+
+### Security
+- **Everyone who verifies `brc77` tokens must update to 0.0.9.** It fixes how a token's signature is tied to the public key it names. `bsm` is not affected. Honest tokens stay valid. A range such as `^0.0.8` does not pick up 0.0.9, so change it yourself.
+
+### Added
+- `verifyAuthToken(token, target, timePad, bodyEncoding, { maxAgeMinutes })`: refuses a token whose timestamp is further than `maxAgeMinutes` from now. Default unchanged: without it a token does not expire.
+
+### Changed
+- A malformed token or signature (either scheme) returns `false` instead of throwing.
+- `typescript` is an optional peer dependency.
+- `@bsv/sdk` peer range is `^2.0.6 || ^3.0.0 || ^4.0.0`. Tests run against 2.0.6, 2.8.11, 3.2.1 and 4.3.0.
+- A BRC-77 signature made for one chosen verifier never verified as a request token; it now returns `false` instead of throwing.
+- Development dependencies updated (`@bsv/sdk` 4.3.0, `bun-plugin-dts` 0.4.0).
+
 ## [0.0.8] - 2026-03-09
 
 ### Changed

@@ -8,7 +8,7 @@ import {
   Utils,
 } from '@bsv/sdk';
 
-import type { AuthConfig, AuthPayload, AuthToken } from './types';
+import type { AuthConfig, AuthPayload, AuthToken, VerifyOptions } from './types';
 
 const { toBase64, toArray, toHex } = Utils;
 
@@ -81,14 +81,18 @@ const verifyAuthTokenBSM = (
   target: AuthPayload,
   bodyEncoding: 'hex' | 'base64' | 'utf8' = 'utf8',
 ): boolean => {
-  const { pubkey, timestamp, requestPath, signature } = parsedToken;
-  const bodyHash = target.body
-    ? toHex(Hash.sha256(toArray(target.body, bodyEncoding)))
-    : '';
-  const message = `${requestPath}|${timestamp}|${bodyHash}`;
-  const sig = Signature.fromCompact(signature, 'base64');
-  const publicKey = PublicKey.fromString(pubkey);
-  return BSM.verify(toArray(message), sig, publicKey);
+  try {
+    const { pubkey, timestamp, requestPath, signature } = parsedToken;
+    const bodyHash = target.body
+      ? toHex(Hash.sha256(toArray(target.body, bodyEncoding)))
+      : '';
+    const message = `${requestPath}|${timestamp}|${bodyHash}`;
+    const sig = Signature.fromCompact(signature, 'base64');
+    const publicKey = PublicKey.fromString(pubkey);
+    return BSM.verify(toArray(message), sig, publicKey);
+  } catch {
+    return false;
+  }
 };
 
 /**
@@ -147,10 +151,20 @@ const verifyAuthToken = (
   target: AuthPayload,
   timePad = 5,
   bodyEncoding: 'hex' | 'base64' | 'utf8' = 'utf8',
+  options: VerifyOptions = {},
 ): boolean => {
   const parsedToken = parseAuthToken(token);
   if (!parsedToken) {
     return false; // Token is malformed or has an invalid scheme
+  }
+
+  if (options.maxAgeMinutes !== undefined) {
+    const age = Math.abs(
+      Date.now() - new Date(parsedToken.timestamp).getTime(),
+    );
+    if (!(age <= options.maxAgeMinutes * 60_000)) {
+      return false;
+    }
   }
 
   if (!verifyPreRequisites(parsedToken, target, timePad)) {
@@ -165,17 +179,48 @@ const verifyAuthToken = (
   return verifyAuthTokenBRC77(parsedToken, target, bodyEncoding);
 };
 
+// The signer inside the signature must be the key the token names. Compared here
+// so it holds on every SDK version.
+const BRC77_VERSION_BYTES = 4;
+const BRC77_SIGNER_BYTES = 33;
+
+const signerOf = (signedMessage: number[]): string | null => {
+  if (signedMessage.length < BRC77_VERSION_BYTES + BRC77_SIGNER_BYTES) {
+    return null;
+  }
+  return toHex(
+    signedMessage.slice(
+      BRC77_VERSION_BYTES,
+      BRC77_VERSION_BYTES + BRC77_SIGNER_BYTES,
+    ),
+  );
+};
+
 const verifyAuthTokenBRC77 = (
   parsedToken: AuthToken,
   target: AuthPayload,
   bodyEncoding: 'hex' | 'base64' | 'utf8' = 'utf8',
 ): boolean => {
-  const { timestamp, requestPath, signature } = parsedToken;
-  const bodyHash = target.body
-    ? toHex(Hash.sha256(toArray(target.body, bodyEncoding)))
-    : '';
-  const messageToVerify = toArray(`${requestPath}|${timestamp}|${bodyHash}`);
-  return SignedMessage.verify(messageToVerify, toArray(signature, 'base64'));
+  try {
+    const { pubkey, timestamp, requestPath, signature } = parsedToken;
+    const bodyHash = target.body
+      ? toHex(Hash.sha256(toArray(target.body, bodyEncoding)))
+      : '';
+    const messageToVerify = toArray(`${requestPath}|${timestamp}|${bodyHash}`);
+    const signedMessage = toArray(signature, 'base64');
+    const named = PublicKey.fromString(pubkey).encode(true, 'hex') as string;
+    if (signerOf(signedMessage) !== named) {
+      return false;
+    }
+    // Newer SDKs also check the signer themselves; this is in addition to the
+    // comparison above, never instead of it. Verified by the signer alone: a
+    // signature meant for one verifier does not authenticate a request.
+    return SignedMessage.verify(messageToVerify, signedMessage, undefined, {
+      expectedSigner: named,
+    });
+  } catch {
+    return false;
+  }
 };
 
 export {
